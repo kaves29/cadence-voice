@@ -9,8 +9,8 @@
   <meta name="description" content="Answer 20 short questions out loud to help train the speaking coach in Cadence.">
   <title>Cadence: speak and light the stage</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="preload" href="fonts/special-gothic-expanded-one.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="fonts/atkinson-hyperlegible-next.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
   <script defer src="vendor/gsap.min.js"></script>
   <script type="module" src="app.js"></script>
@@ -28,7 +28,7 @@
 
     <main id="main">
       <section id="intro" class="poster" hidden>
-        <h1 tabindex="-1" id="intro-title">Your voice opens the curtain</h1>
+        <h1 tabindex="-1" id="intro-title">Press record and the curtain opens</h1>
         <p class="lead" id="intro-lead"><span>20 questions, 15 to 20 minutes.</span> <span>Every answer adds a light.</span></p>
         <p class="notice" id="browser-notice" hidden></p>
         <p class="notice" id="connection-notice" hidden><strong>This site isn’t connected yet.</strong> Recordings stay on this phone and nobody receives them.</p>
@@ -37,21 +37,21 @@
       <section id="consent" hidden>
         <h1 tabindex="-1">Before you speak</h1>
         <dl class="facts">
-          <div><dt>We record</dt><dd>Your voice, your nickname and which question you answered.</dd></div>
+          <div><dt>We record</dt><dd>Your voice, your name and which question you answered.</dd></div>
           <div><dt>Why</dt><dd>To train and test the speaking coach in Cadence.</dd></div>
           <div><dt>Who listens</dt><dd>You can play each answer before you send it. Then our team can listen.</dd></div>
           <div><dt>Where</dt><dd>A private Google Drive, for as long as possible.</dd></div>
-          <div><dt>Leave out</dt><dd>Full names, schools and other private details.</dd></div>
+          <div><dt>Leave out</dt><dd>Other people’s names, schools and private details.</dd></div>
         </dl>
       </section>
 
       <section id="name" hidden>
-        <h1 tabindex="-1">Pick a nickname</h1>
+        <h1 tabindex="-1">What’s your name?</h1>
         <form id="name-form" novalidate>
-          <label for="nickname">Nickname</label>
-          <input id="nickname" name="nickname" type="text" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="go" placeholder="Bluebird…" aria-describedby="nickname-error">
+          <label for="nickname">Your name</label>
+          <input id="nickname" name="nickname" type="text" maxlength="40" autocomplete="given-name" autocapitalize="words" spellcheck="false" enterkeyhint="go" placeholder="Type your name" aria-describedby="nickname-error">
           <p class="error" id="nickname-error" role="alert"></p>
-          <button class="primary" type="submit" id="name-submit">Go to question 1</button>
+          <button class="primary" type="submit" id="name-submit">Start question 1</button>
         </form>
         <p class="aside"><strong>Some questions say “leave out”.</strong> <span>That’s on purpose.</span> <span>It teaches the coach the difference.</span></p>
       </section>

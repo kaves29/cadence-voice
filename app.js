@@ -15,9 +15,8 @@ const isSafari = isIPhone && !/CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|DuckDuckGo|GSA\//.
 const isInAppBrowser = /Instagram|FBAN|FBAV|FB_IAB|Snapchat|TikTok|musical_ly|Bytedance|Discord|Line\/|Twitter/i.test(navigator.userAgent);
 
 // Saved with every recording. Change it whenever the consent wording changes.
-const CONSENT_VERSION = '2026-12-27-2';
+const CONSENT_VERSION = '2026-12-27-3';
 const REST_EVERY = 5;
-const LEVELS_PER_SECOND = 20;
 const CONTINUE_KEY = 'cadence-continue';
 const NUMBERS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen', 'Twenty'];
 
@@ -26,7 +25,6 @@ let questions = [];
 let question = null;
 let recording = null;
 let take = null;
-let levels = [];
 let upload = { sending: false, waiting: 0, error: '' };
 
 function newSession() {
@@ -54,7 +52,7 @@ function showScreen(name, controls = name) {
   for (const section of $('main').children) section.hidden = section.id !== name;
   showControls(controls);
   $('progress').hidden = name !== 'question';
-  $('place').textContent = name === 'question' ? `${question.position} of ${questions.length}` : '';
+  $('place').textContent = name === 'question' ? `Question ${question.position} of ${questions.length}` : '';
   $('main').scrollTop = 0;
   showUpload();
   if (name !== 'question') stage.show({ intro: 'intro', rest: 'open', done: 'open' }[name] ?? 'closed', name === 'intro' && !answeredCount() ? 20 : answeredCount());
@@ -275,7 +273,6 @@ async function record() {
   } finally {
     $('record').disabled = false;
   }
-  levels = [];
   session.attempts = { ...session.attempts, [question.id]: attempts() + 1 };
   saveSession(session);
   const surprise = Boolean(question.hidden);
@@ -296,16 +293,12 @@ async function record() {
     $('record-error').textContent = 'That recording came out empty. Try again.';
   } finally {
     recording = null;
-    stage.setLevel(0);
   }
 }
 
 function meter() {
   if (!recording) return;
   const seconds = recording.elapsed();
-  const level = recording.level();
-  stage.setLevel(level);
-  levels[Math.floor(seconds * LEVELS_PER_SECOND)] = Math.round(level * 100) / 100;
   $('timer').textContent = clock(seconds);
   const hint = seconds < question.minSeconds ? aim() : seconds < MAX_SECONDS - 20 ? 'Good length. Finish when you’re ready.' : 'Time to wrap up.';
   if ($('finish-hint').textContent !== hint) $('finish-hint').textContent = hint;
@@ -315,7 +308,7 @@ function meter() {
 
 async function keepDraft({ audio, mimeType, seconds, interrupted, silent }) {
   take = {
-    submissionId: crypto.randomUUID(), status: 'draft', audio, levels, interrupted, silent,
+    submissionId: crypto.randomUUID(), status: 'draft', audio, interrupted, silent,
     details: {
       participantId: session.participantId, nickname: session.nickname, slot: session.slot, position: question.position,
       promptId: question.id, promptText: [...question.title, ...(question.scene ?? []), question.message].filter(Boolean).join(' '),
@@ -354,8 +347,6 @@ function togglePlay() {
 function followPlayback() {
   const { durationSeconds } = take?.details ?? {};
   if (!durationSeconds) return;
-  // The curtain replays the voice from levels noted while recording, which keeps iPhone playback out of the audio graph.
-  stage.setLevel(player.paused ? 0 : take.levels?.[Math.floor(player.currentTime * LEVELS_PER_SECOND)] ?? 0);
   $('play-fill').style.transform = `scaleX(${Math.min(1, player.currentTime / durationSeconds)})`;
   if (!player.paused) requestAnimationFrame(followPlayback);
 }
@@ -469,7 +460,7 @@ $('name-form').onsubmit = async event => {
   event.preventDefault();
   const nickname = $('nickname').value.trim();
   if (!nickname) {
-    $('nickname-error').textContent = 'Type a nickname to continue. It doesn’t have to be your real name.';
+    $('nickname-error').textContent = 'Type your name to continue.';
     $('nickname').focus();
     return;
   }

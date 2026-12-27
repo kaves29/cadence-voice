@@ -1,22 +1,22 @@
-// The theatre behind the page. It only ever reads the voice level: nothing in the recording path waits for it.
-// If 3D is missing, slow or lost, the CSS curtain underneath keeps showing and still answers the voice.
+// The theatre behind the page. The curtains open when recording starts and close when it stops: nothing in the recording path waits for them.
+// If 3D is missing, slow or lost, the CSS curtain underneath keeps showing and opens the same way.
 const gsap = window.gsap;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const HISTORY = 64, FLOOR = -1.5, LAMPS = 20, HALF_VIEW = Math.tan(Math.PI / 12);
+const FLOOR = -1.5, LAMPS = 20, HALF_VIEW = Math.tan(Math.PI / 12);
 
 // open: gap between the curtains. spot: light on the cloth, kept low wherever text sits on it.
 const MODES = {
   intro: { open: .035, spot: 34, foot: 1.5, taper: 1 },
   closed: { open: 0, spot: 12, foot: .2, taper: 0 },
   ready: { open: .012, spot: 20, foot: .6, taper: 1 },
-  recording: { open: .05, spot: 26, foot: .9, taper: 0 },
-  review: { open: .03, spot: 20, foot: .7, taper: 0 },
+  recording: { open: .95, spot: 30, foot: .9, taper: 0 },
+  review: { open: .012, spot: 20, foot: .7, taper: 0 },
   open: { open: .95, spot: 34, foot: .9, taper: 0 },
 };
 
 export function createStage({ canvas, question, dock }) {
   const root = document.body;
-  let mode = 'intro', lit = 0, level = 0, scene = null;
+  let mode = 'intro', lit = 0, scene = null;
 
   function show(nextMode, nextLit) {
     const gained = nextLit === lit + 1;
@@ -50,8 +50,8 @@ export function createStage({ canvas, question, dock }) {
     world.add(new THREE.HemisphereLight('#fff4e2', '#1b2a1c', .22));
 
     const uniforms = {
-      hist: { value: new Float32Array(HISTORY) }, touch: { value: new Float32Array(3) },
-      open: { value: 0 }, live: { value: 0 }, time: { value: 0 }, taper: { value: 1 }, wing: { value: 2.6 }, hem: { value: 4 }, breeze: { value: 1 },
+      touch: { value: new Float32Array(3) },
+      open: { value: 0 }, taper: { value: 1 }, wing: { value: 2.6 }, hem: { value: 4 },
     };
     for (const valance of [false, true]) for (const side of [1, -1]) world.add(curtain(THREE, uniforms, side, valance));
     const backdrop = new THREE.Mesh(new THREE.PlaneGeometry(20, 9), new THREE.ShaderMaterial(BACKDROP));
@@ -75,7 +75,7 @@ export function createStage({ canvas, question, dock }) {
     spill.position.set(0, -.6, -.5);
     world.add(spill);
 
-    const pose = { open: 0, taper: 1, spot: 0, foot: 0, hem: 4.2, shift: 0, sweep: 0, touch: 0, breeze: 1 };
+    const pose = { open: 0, taper: 1, spot: 0, foot: 0, hem: 4.2, shift: 0, touch: 0 };
     let width = 0, height = 0, still = 0;
 
     // Keeps the row of lights just above the buttons, and the valance just below the question.
@@ -120,15 +120,14 @@ export function createStage({ canvas, question, dock }) {
     function present(gained) {
       const target = MODES[mode];
       fit();
-      move({ open: target.open, taper: target.taper, spot: target.spot, foot: target.foot });
-      gsap.fromTo(pose, { breeze: 1 }, { breeze: 0, duration: calm.matches ? 0 : 4, ease: 'sine.in', overwrite: 'auto' });
+      // The curtain itself moves a little slower than the layout, so it reads as a curtain.
+      gsap.to(pose, { open: target.open, duration: calm.matches ? 0 : .9, ease: 'power2.inOut', overwrite: 'auto' });
+      move({ taper: target.taper, spot: target.spot, foot: target.foot });
       if (!gained || calm.matches) return;
       gsap.fromTo(lamps[lit - 1], { flare: 3 }, { flare: 1, duration: .8, ease: 'expo.out' });
-      if (mode === 'open') return;
-      gsap.timeline().to(pose, { sweep: .62, duration: .32, ease: 'power3.out' }).to(pose, { sweep: 0, duration: .5, ease: 'power3.inOut' });
     }
 
-    let smooth = 0, sampled = 0, last = 0, average = 16, frames = 0, running = true;
+    let last = 0, average = 16, frames = 0, running = true;
     function frame(now) {
       if (!running) return;
       requestAnimationFrame(frame);
@@ -137,33 +136,21 @@ export function createStage({ canvas, question, dock }) {
       if (elapsed < 1000) guard(elapsed);
       if (!running) return;
       const dt = Math.min(.05, elapsed / 1000);
-      const target = calm.matches ? level * .3 : level;
-      smooth += (target - smooth) * (1 - Math.exp(-dt * (calm.matches ? 4 : target > smooth ? 26 : 9)));
-      uniforms.time.value += calm.matches ? 0 : dt;
-      sampled += dt;
-      const hist = uniforms.hist.value;
-      if (sampled > 1 / 30) {
-        sampled = 0;
-        hist.copyWithin(1, 0, HISTORY - 1);
-        hist[0] = calm.matches ? 0 : smooth * (.8 + .2 * Math.sin(uniforms.time.value * 7));
-      }
       // Rests the phone once the cloth has settled. The half second lets the last change reach the screen.
-      still = gsap.isTweening(pose) || lamps.some(lamp => gsap.isTweening(lamp)) || smooth > .002 || hist.some(value => value > .002) ? 0 : still + dt;
+      still = gsap.isTweening(pose) || lamps.some(lamp => gsap.isTweening(lamp)) ? 0 : still + dt;
       if (still > .5) return;
-      uniforms.breeze.value = pose.breeze;
-      uniforms.open.value = pose.open + pose.sweep;
+      uniforms.open.value = pose.open;
       uniforms.taper.value = pose.taper;
       uniforms.hem.value = pose.hem;
-      uniforms.live.value = smooth;
       uniforms.touch.value[2] = pose.touch;
       spot.intensity = pose.spot;
       for (const light of feet) light.intensity = pose.foot;
-      spill.intensity = 1.5 + (pose.open + pose.sweep) * 6 + smooth * 26;
+      spill.intensity = 1.5 + pose.open * 6;
       lamps.forEach((lamp, i) => {
-        const glow = i < lit ? 1 : i > lit ? 0 : mode === 'recording' ? .35 + .65 * level : mode === 'ready' || mode === 'review' ? .3 : 0;
+        const glow = i < lit ? 1 : i > lit ? 0 : mode === 'recording' ? 1 : mode === 'ready' || mode === 'review' ? .3 : 0;
         lamp.bulb.material.color.set(glow > .3 ? '#fff3dc' : glow ? '#c98a62' : '#42503f');
         lamp.halo.material.opacity = glow;
-        lamp.halo.scale.setScalar((.13 + .05 * smooth) * lamp.flare);
+        lamp.halo.scale.setScalar(.13 * lamp.flare);
       });
       camera.setViewOffset(width, height, 0, pose.shift, width, height);
       renderer.render(world, camera);
@@ -200,13 +187,7 @@ export function createStage({ canvas, question, dock }) {
     };
   }
 
-  return {
-    show,
-    setLevel(value) {
-      level = value;
-      if (!scene) root.style.setProperty('--open', MODES[mode].open + value * .5);
-    },
-  };
+  return { show };
 }
 
 function footlights(THREE, world) {
@@ -241,28 +222,21 @@ function curtain(THREE, uniforms, side, valance) {
   });
   // Without its own key each variant would silently reuse the first one's shader.
   material.customProgramCacheKey = () => `curtain${side}${valance}`;
-  const gap = valance ? '0.' : 'open*mix(1.,smoothstep(.56,.74,fall),taper)+live*(.42+.42*pow(fall,1.6))';
-  const ripple = valance ? '.12' : '(.1+.7*fall*fall)';
-  const height = valance ? 'hem+abs(sin(k*1.9+1.57))*.045+(.5+.5*q.y)*3.' : `mix(${FLOOR}+live*(1.-q.x)*.55,3.6,.5+.5*q.y)`;
+  const gap = valance ? '0.' : 'open*mix(1.,smoothstep(.56,.74,fall),taper)';
+  const height = valance ? 'hem+abs(sin(k*1.9+1.57))*.045+(.5+.5*q.y)*3.' : `mix(${FLOOR},3.6,.5+.5*q.y)`;
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>
-      uniform float hist[${HISTORY}], touch[3], open, live, time, taper, wing, hem, breeze;
+      uniform float touch[3], open, taper, wing, hem;
       varying float vFall;
-      float loudness(float d) {
-        // A quadratic B-spline: any kink here shows up as dark specks in the velvet.
-        float x = clamp(d * 8. + 1., 1., ${HISTORY - 2}.), i = floor(x + .5), f = x - i;
-        return hist[int(i) - 1] * .5 * (.5 - f) * (.5 - f) + hist[int(i)] * (.75 - f * f) + hist[int(i) + 1] * .5 * (.5 + f) * (.5 + f);
-      }
       vec3 drape(vec2 q) {
         float fall = .5 - .5 * q.y;
         float gap = ${gap};
         float span = max(wing - gap, .9), k = q.x * wing, x = gap + q.x * span, tight = wing / span;
-        float sway = sin(time * .7 + k * 1.3) * .3 * fall * breeze;
-        float phase = k * 12. + sin(k * 2.3) * 1.5 + sin(k * 5.1) * .6 + sin(q.y * 1.7 + k * 1.7) * (.3 + .8 * fall) + live * sin(q.y * 3. - time * 5.) * .7 + sway;
+        float phase = k * 12. + sin(k * 2.3) * 1.5 + sin(k * 5.1) * .6 + sin(q.y * 1.7 + k * 1.7) * (.3 + .8 * fall);
         float fold = sin(phase) + .25 * sin(phase * 2. + .8 + q.y * .6);
         float y = ${height};
-        float z = fold * (.11 + .07 * fall) * min(tight, 1.9) + loudness(length(vec2(k, q.y * 2.4))) * (1. - q.x) * ${ripple} * exp(-k * .5);
+        float z = fold * (.11 + .07 * fall) * min(tight, 1.9);
         x += cos(phase) * .05 * tight * q.x;
         vec2 away = vec2(x * ${side}., y) - vec2(touch[0], touch[1]);
         z -= touch[2] * .5 * exp(-dot(away, away) * 5.);
@@ -299,9 +273,9 @@ const BACKDROP = {
 
 const BOARDS = {
   vertexShader: 'varying vec3 w; void main() { w = (modelMatrix * vec4(position, 1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }',
-  fragmentShader: `uniform float live, open; varying vec3 w;
+  fragmentShader: `uniform float open; varying vec3 w;
     void main() {
-      float gap = max(.03, open + live * 1.5), z = clamp(w.z + .2, 0., 4.), reach = gap * (1. + z * .35), soft = .04 + z * .22;
+      float gap = max(.03, open), z = clamp(w.z + .2, 0., 4.), reach = gap * (1. + z * .35), soft = .04 + z * .22;
       float light = max(1. - smoothstep(-.5, .25, w.z), (1. - smoothstep(reach - soft, reach + soft, abs(w.x))) * exp(-z * 1.05));
       float plank = smoothstep(0., .03, abs(fract(w.x * 2.2) - .5) * .9);
       vec3 dark = mix(vec3(.035, .075, .04), vec3(.051, .141, .075), smoothstep(1.2, 3.6, w.z));
