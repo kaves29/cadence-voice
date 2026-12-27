@@ -15,7 +15,7 @@ const isSafari = isIPhone && !/CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|DuckDuckGo|GSA\//.
 const isInAppBrowser = /Instagram|FBAN|FBAV|FB_IAB|Snapchat|TikTok|musical_ly|Bytedance|Discord|Line\/|Twitter/i.test(navigator.userAgent);
 
 // Saved with every recording. Change it whenever the consent wording changes.
-const CONSENT_VERSION = '2026-12-27';
+const CONSENT_VERSION = '2026-12-27-2';
 const REST_EVERY = 5;
 const LEVELS_PER_SECOND = 20;
 const CONTINUE_KEY = 'cadence-continue';
@@ -54,7 +54,7 @@ function showScreen(name, controls = name) {
   for (const section of $('main').children) section.hidden = section.id !== name;
   showControls(controls);
   $('progress').hidden = name !== 'question';
-  $('place').textContent = name === 'question' ? `${question.position} of ${questions.length}` : 'Cadence';
+  $('place').textContent = name === 'question' ? `${question.position} of ${questions.length}` : '';
   $('main').scrollTop = 0;
   showUpload();
   if (name !== 'question') stage.show({ intro: 'intro', rest: 'open', done: 'open' }[name] ?? 'closed', name === 'intro' && !answeredCount() ? 20 : answeredCount());
