@@ -6,7 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; media-src blob:; base-uri 'none'; form-action 'none'">
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#0d2413">
-  <meta name="description" content="Answer 20 short questions out loud to help train the speaking coach in Cadence.">
+  <meta name="description" content="Answer 10 short questions out loud to help train the speaking coach in Cadence.">
   <title>Cadence: speak and light the stage</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
@@ -22,14 +22,14 @@
   <div class="app">
     <header class="top">
       <p class="place" id="place" translate="no"></p>
-      <div id="progress" class="unseen" role="progressbar" aria-label="Questions answered" aria-valuemin="0" aria-valuemax="20" hidden></div>
+      <div id="progress" class="unseen" role="progressbar" aria-label="Questions answered" aria-valuemin="0" aria-valuemax="10" hidden></div>
       <p class="sync" id="sync" role="status"></p>
     </header>
 
     <main id="main">
       <section id="intro" class="poster" hidden>
         <h1 tabindex="-1" id="intro-title">Press record and the curtain opens</h1>
-        <p class="lead" id="intro-lead"><span>20 questions, 15 to 20 minutes.</span> <span>Every answer adds a light.</span></p>
+        <p class="lead" id="intro-lead"><span>10 questions, about 10 minutes.</span> <span>Every answer adds a light.</span></p>
         <p class="notice" id="browser-notice" hidden></p>
         <p class="notice" id="connection-notice" hidden><strong>This site isn’t connected yet.</strong> Recordings stay on this phone and nobody receives them.</p>
       </section>

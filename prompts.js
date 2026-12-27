@@ -75,13 +75,32 @@ function clarifyingTasks(condition) {
        { include: true, text: 'Reply as if you understood', detail: 'Say what you’ll do' }];
 }
 
-// One act of five, played four times: 10 requests, 6 replies and 4 surprises, with a surprise closing each act.
-const ACTS = [['request', 'reply', 'request', 'request', 'surprise'], ['request', 'reply', 'request', 'reply', 'surprise']];
+// Each person gets 5 requests, 3 replies and 2 surprises out of the pool, in their own order. So people who stop early
+// still spread their answers over all the questions. The same seed gives the same list, so a reload keeps their place.
+const PER_PERSON = { request: 5, reply: 3, surprise: 2 };
+
+function shuffler(seed) {
+  let state = 2166136261;
+  for (const char of seed) state = Math.imul(state ^ char.charCodeAt(0), 16777619);
+  const random = () => {
+    state = state + 0x6D2B79F5 | 0;
+    let t = Math.imul(state ^ state >>> 15, 1 | state);
+    t ^= t + Math.imul(t ^ t >>> 7, 61 | t);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+  return list => {
+    const copy = [...list];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  };
+}
 
 // Latin square: across the four slots every scenario meets every condition once, in an order that is not a simple repeat.
-// Ten scenarios don't divide by four, so one person gets each condition two or three times.
-export function buildQuestions(slot) {
-  const waiting = {
+export function buildQuestions(slot, seed) {
+  const pool = {
     request: SPEAKING.map((prompt, i) => {
       const condition = SPEAKING_CONDITIONS[(i + Math.floor(i / 4) + slot) % 4];
       return { id: prompt.id, title: prompt.title, scene: prompt.scene, condition,
@@ -98,5 +117,6 @@ export function buildQuestions(slot) {
       tasks: [{ include: true, text: 'Start within a few seconds' }, { include: true, text: 'Say what you think, then why' }],
       minSeconds: 15, maxSeconds: 30 })),
   };
-  return [0, 1, 0, 1].flatMap(act => ACTS[act].map(kind => waiting[kind].shift()));
+  const shuffle = shuffler(seed);
+  return shuffle(Object.entries(PER_PERSON).flatMap(([kind, count]) => shuffle(pool[kind]).slice(0, count)));
 }

@@ -45,7 +45,7 @@ const drain = createUploader({
 
 // Screens
 
-const answeredCount = () => Object.keys(session.answered).length;
+const answeredCount = () => questions.filter(each => session.answered[each.id]).length;
 
 function showScreen(name, controls = name) {
   root.dataset.screen = name;
@@ -55,7 +55,7 @@ function showScreen(name, controls = name) {
   $('place').textContent = name === 'question' ? `Question ${question.position} of ${questions.length}` : '';
   $('main').scrollTop = 0;
   showUpload();
-  if (name !== 'question') stage.show({ intro: 'intro', rest: 'open', done: 'open' }[name] ?? 'closed', name === 'intro' && !answeredCount() ? 20 : answeredCount());
+  if (name !== 'question') stage.show({ intro: 'intro', rest: 'open', done: 'open' }[name] ?? 'closed', name === 'intro' && !answeredCount() ? 10 : answeredCount());
 }
 
 function showControls(name) {
@@ -409,7 +409,7 @@ async function ensureSlot() {
     session.slot ??= Number.isInteger(slot) && slot >= 0 && slot < SLOTS ? slot : Math.floor(Math.random() * SLOTS);
     saveSession(session);
   }
-  questions = buildQuestions(session.slot);
+  questions = buildQuestions(session.slot, session.participantId);
 }
 
 async function resumeDraft() {

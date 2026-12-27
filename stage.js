@@ -2,7 +2,7 @@
 // If 3D is missing, slow or lost, the CSS curtain underneath keeps showing and opens the same way.
 const gsap = window.gsap;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const FLOOR = -1.5, LAMPS = 20, HALF_VIEW = Math.tan(Math.PI / 12);
+const FLOOR = -1.5, LAMPS = 10, HALF_VIEW = Math.tan(Math.PI / 12);
 
 // open: gap between the curtains. spot: light on the cloth, kept low wherever text sits on it.
 const MODES = {
@@ -206,7 +206,7 @@ function footlights(THREE, world) {
     const fromCenter = i - (LAMPS - 1) / 2;
     const bulb = new THREE.Mesh(shape, new THREE.MeshBasicMaterial({ toneMapped: false }));
     const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map, blending: THREE.AdditiveBlending, depthWrite: false }));
-    bulb.position.set(fromCenter * .094, FLOOR + .1, 2.3 - fromCenter ** 2 * .004);
+    bulb.position.set(fromCenter * .19, FLOOR + .1, 2.3 - fromCenter ** 2 * .016);
     halo.position.copy(bulb.position);
     halo.position.z += .05;
     world.add(bulb, halo);
