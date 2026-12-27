@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; media-src blob:; base-uri 'none'; form-action 'none'">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0d2413">
+  <meta name="description" content="Answer 20 short questions out loud to help train the speaking coach in Cadence.">
+  <title>Cadence: speak and light the stage</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/special-gothic-expanded-one.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/atkinson-hyperlegible-next.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="vendor/gsap.min.js"></script>
+  <script type="module" src="app.js"></script>
+</head>
+<body data-screen="loading" data-recorder="ready" data-stage="css">
+  <div class="drapes" aria-hidden="true"><i></i><i></i></div>
+  <canvas id="stage" aria-hidden="true"></canvas>
+
+  <div class="app">
+    <header class="top">
+      <p class="place" id="place" translate="no">Cadence</p>
+      <div id="progress" class="unseen" role="progressbar" aria-label="Questions answered" aria-valuemin="0" aria-valuemax="20" hidden></div>
+      <p class="sync" id="sync" role="status"></p>
+    </header>
+
+    <main id="main">
+      <section id="intro" class="poster" hidden>
+        <h1 tabindex="-1" id="intro-title">Your voice opens the curtain</h1>
+        <p class="lead" id="intro-lead"><span>20 questions, 15 to 20 minutes.</span> <span>Every answer adds a light.</span></p>
+        <p class="notice" id="browser-notice" hidden></p>
+        <p class="notice" id="connection-notice" hidden><strong>This site isn’t connected yet.</strong> Recordings stay on this phone and nobody receives them.</p>
+      </section>
+
+      <section id="consent" hidden>
+        <h1 tabindex="-1">Before you speak</h1>
+        <dl class="facts">
+          <div><dt>We record</dt><dd>Your voice, your nickname and which question you answered.</dd></div>
+          <div><dt>Why</dt><dd>To train and test the speaking coach in Cadence.</dd></div>
+          <div><dt>Who listens</dt><dd>You can play each answer before you send it. Then our team can listen.</dd></div>
+          <div><dt>Where</dt><dd>A private Google Drive, for as long as possible.</dd></div>
+          <div><dt>Leave out</dt><dd>Full names, schools and other private details.</dd></div>
+        </dl>
+      </section>
+
+      <section id="name" hidden>
+        <h1 tabindex="-1">Pick a nickname</h1>
+        <form id="name-form" novalidate>
+          <label for="nickname">Nickname</label>
+          <input id="nickname" name="nickname" type="text" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="go" placeholder="Bluebird…" aria-describedby="nickname-error">
+          <p class="error" id="nickname-error" role="alert"></p>
+          <button class="primary" type="submit" id="name-submit">Go to question 1</button>
+        </form>
+        <p class="aside"><strong>Some questions say “leave out”.</strong> <span>That’s on purpose.</span> <span>It teaches the coach the difference.</span></p>
+      </section>
+
+      <section id="question" hidden>
+        <h1 tabindex="-1" id="question-title"></h1>
+        <blockquote id="question-message" hidden></blockquote>
+        <p class="scene" id="question-scene"></p>
+        <ul class="tasks" id="question-tasks" aria-label="How to answer"></ul>
+        <div class="blocked" id="blocked" role="alert" hidden>
+          <h2 id="blocked-title"></h2>
+          <ol id="blocked-steps"></ol>
+          <p id="blocked-more"></p>
+        </div>
+      </section>
+
+      <section id="rest" class="poster" hidden>
+        <h1 tabindex="-1" id="rest-title"></h1>
+        <p class="lead" id="rest-lead"></p>
+      </section>
+
+      <section id="done" class="poster" hidden>
+        <h1 tabindex="-1" id="done-title"></h1>
+        <p class="lead" id="done-lead"></p>
+      </section>
+    </main>
+
+    <footer class="dock" id="dock">
+      <div class="controls" id="controls-intro" hidden>
+        <button class="primary" id="start" type="button">See what we record</button>
+      </div>
+
+      <div class="controls" id="controls-consent" hidden>
+        <label class="agree"><input id="guardian" type="checkbox" switch aria-describedby="consent-error"><span>If I am under 18, a parent or guardian said yes</span></label>
+        <p class="error" id="consent-error" role="alert"></p>
+        <button class="primary" id="agree" type="button">Agree and start</button>
+      </div>
+
+      <div class="controls" id="controls-record" hidden>
+        <p class="error" id="record-error" role="alert"></p>
+        <button class="primary speak" id="record" type="button" aria-describedby="record-hint">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5v3"/></svg>
+          <span id="record-label">Speak your answer</span>
+        </button>
+        <p class="hint" id="record-hint"></p>
+      </div>
+
+      <div class="controls" id="controls-recording" hidden>
+        <div class="live">
+          <p class="timer" id="timer" role="timer">0:00</p>
+          <button class="stop" id="finish" type="button" aria-label="Finish" aria-describedby="finish-hint"><i></i></button>
+          <p class="stop-label" aria-hidden="true">Finish</p>
+        </div>
+        <p class="hint" id="finish-hint"></p>
+      </div>
+
+      <div class="controls" id="controls-review" hidden>
+        <p class="note" id="review-note" role="status"></p>
+        <button class="player" id="play" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="icon-play" d="M7 4.5v15l12.5-7.5z"/><path class="icon-pause" d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg>
+          <span id="play-label">Listen back</span>
+          <span class="track" aria-hidden="true"><span id="play-fill"></span></span>
+          <span class="time" id="play-time"></span>
+        </button>
+        <p class="error" id="submit-error" role="alert"></p>
+        <div class="pair">
+          <button class="secondary" id="redo" type="button">Redo</button>
+          <button class="primary" id="submit" type="button">Send answer</button>
+        </div>
+      </div>
+
+      <div class="controls" id="controls-blocked" hidden>
+        <button class="primary" id="unblock" type="button"></button>
+      </div>
+
+      <div class="controls" id="controls-rest" hidden>
+        <button class="primary" id="next" type="button">Next question</button>
+      </div>
+
+      <div class="controls" id="controls-done" hidden>
+        <button class="primary" id="retry" type="button">Send again</button>
+        <button class="secondary" id="another" type="button">Record as someone else</button>
+      </div>
+    </footer>
+  </div>
+
+  <noscript><p class="notice">This page needs JavaScript to record. Turn it on and reload.</p></noscript>
+  <label class="unseen" aria-hidden="true"><input id="haptic" type="checkbox" switch tabindex="-1"></label>
+  <audio id="audio" playsinline preload="auto"></audio>
+</body>
+</html>
